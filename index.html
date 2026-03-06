@@ -1,0 +1,4145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日程管家</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* 头部 */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        /* 主布局 - 三栏 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 220px minmax(600px, 2fr) 260px;
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 1400px) {
+            .main-layout {
+                grid-template-columns: 200px minmax(500px, 2fr) 240px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 180px minmax(400px, 2fr) 220px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .main-layout {
+                grid-template-columns: 180px 1fr;
+            }
+            .right-tasks-panel {
+                grid-column: 1 / -1;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+            .right-tasks-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 左侧面板 */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* 中间面板 */
+        .center-panel {
+            min-height: 70vh;
+        }
+
+        /* 右侧任务面板 */
+        .right-tasks-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* 小日历卡片 */
+        .mini-calendar-card {
+            padding: 12px;
+        }
+
+        .mini-calendar-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .mini-calendar-nav .nav-btn {
+            width: 24px;
+            height: 24px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .mini-calendar-nav .nav-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .mini-calendar-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .mini-calendar-view {
+            margin-bottom: 8px;
+        }
+
+        .weekdays.mini {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            margin-bottom: 4px;
+        }
+
+        .weekdays.mini .weekday {
+            text-align: center;
+            font-size: 0.65rem;
+            color: var(--text-light);
+            padding: 2px;
+        }
+
+        .days-grid.mini {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+        }
+
+        .days-grid.mini .day-cell {
+            aspect-ratio: 1;
+            min-height: 24px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .today-mini-btn {
+            width: 100%;
+            padding: 6px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .today-mini-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* 紧凑样式 */
+        .form-group.compact {
+            margin-bottom: 8px;
+        }
+
+        .form-group.compact input,
+        .form-group.compact select {
+            padding: 8px 10px;
+            font-size: 0.9rem;
+        }
+
+        .schedule-options.compact {
+            flex-direction: row;
+            gap: 8px;
+        }
+
+        .schedule-options.compact .radio-label {
+            padding: 8px 10px;
+            font-size: 0.85rem;
+        }
+
+        .time-inputs.compact {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .time-inputs.compact input {
+            padding: 8px;
+        }
+
+        .btn-compact {
+            padding: 10px;
+            font-size: 0.9rem;
+        }
+
+        .default-times.compact {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .default-times.compact ul {
+            font-size: 0.8rem;
+        }
+
+        .default-times.compact li {
+            padding: 2px 0;
+        }
+
+        /* 统计卡片紧凑 */
+        .stats-header-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .stats-card {
+            padding: 12px;
+        }
+
+        .stat-tabs.compact {
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+        }
+
+        .stat-tabs.compact .stat-tab {
+            padding: 3px 8px;
+            font-size: 0.75rem;
+        }
+
+        .stats.compact {
+            gap: 8px;
+            margin-top: 0;
+        }
+
+        .stats.compact .stat-item {
+            padding: 8px 4px;
+        }
+
+        .stats.compact .stat-value {
+            font-size: 1.2rem;
+        }
+
+        .stats.compact .stat-label {
+            font-size: 0.7rem;
+        }
+
+        /* 任务清单 */
+        .tasks-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tasks-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .task-count {
+            background: var(--primary);
+            color: white;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .tasks-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+        }
+
+        .task-tab {
+            padding: 4px 10px;
+            border: none;
+            background: none;
+            font-size: 0.8rem;
+            color: var(--text-light);
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .task-tab:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+
+        .task-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tasks-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 400px;
+            margin-bottom: 10px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            background: #f8fafc;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            min-height: 32px;
+        }
+
+        .task-item:hover {
+            background: #f1f5f9;
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-light);
+        }
+
+        .task-item.example {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-left: 3px solid #3b82f6;
+        }
+
+        .task-checkbox {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .task-text {
+            flex: 1;
+            color: var(--text);
+        }
+
+        .task-delete {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 0 4px;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        .task-item:hover .task-delete {
+            opacity: 1;
+        }
+
+        .task-delete:hover {
+            color: var(--danger);
+        }
+
+        .task-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        .task-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 快速便签 */
+        .notes-card {
+            padding: 12px;
+        }
+
+        .quick-notes {
+            width: 100%;
+            min-height: 120px;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .quick-notes:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 日程卡片 */
+        .schedule-card {
+            min-height: 75vh;
+        }
+
+        .schedule-card .card-title {
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 15px;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 添加事项表单 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .time-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        /* 默认时间段说明 */
+        .default-times {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 0.85rem;
+        }
+
+        .default-times h4 {
+            color: #166534;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .default-times ul {
+            list-style: none;
+            color: #15803d;
+        }
+
+        .default-times li {
+            padding: 3px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 日历导航 */
+        .calendar-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .calendar-nav h2 {
+            font-size: 1.2rem;
+            color: var(--text);
+        }
+
+        .nav-btn {
+            background: var(--card);
+            border: 2px solid var(--border);
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .today-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+
+        .today-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        /* 紧凑日历 */
+        .calendar-card {
+            padding: 15px;
+        }
+
+        .month-view.compact .weekday {
+            padding: 4px 2px;
+            font-size: 0.7rem;
+        }
+
+        .days-grid.compact .day-cell {
+            min-height: 28px;
+            font-size: 0.75rem;
+        }
+
+        /* 临时任务 */
+        .quick-tasks-card {
+            margin-top: 10px;
+        }
+
+        .quick-tasks-card .card-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .add-quick-task-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1rem;
+            line-height: 1;
+            transition: all 0.3s;
+        }
+
+        .add-quick-task-btn:hover {
+            background: var(--primary-dark);
+            transform: scale(1.1);
+        }
+
+        .quick-tasks-list {
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+        }
+
+        .quick-task-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            background: #f8fafc;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        .quick-task-item.completed {
+            opacity: 0.6;
+        }
+
+        .quick-task-item.completed .quick-task-text {
+            text-decoration: line-through;
+            color: var(--text-light);
+        }
+
+        .quick-task-checkbox {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .quick-task-text {
+            flex: 1;
+            color: var(--text);
+        }
+
+        .quick-task-delete {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0 4px;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        .quick-task-item:hover .quick-task-delete {
+            opacity: 1;
+        }
+
+        .quick-task-delete:hover {
+            color: var(--danger);
+        }
+
+        .quick-task-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        .quick-task-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 月历视图 */
+        .month-view {
+            margin-bottom: 15px;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            margin-bottom: 6px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-light);
+            padding: 6px 4px;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+        }
+
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            position: relative;
+            min-height: 36px;
+        }
+
+        .day-cell:hover {
+            background: #f1f5f9;
+        }
+
+        .day-cell.other-month {
+            color: var(--text-light);
+            opacity: 0.5;
+        }
+
+        .day-cell.today {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        .day-cell.selected {
+            border-color: var(--primary);
+            background: #eef2ff;
+        }
+
+        .day-cell.has-events::after {
+            content: '';
+            position: absolute;
+            bottom: 6px;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        .day-cell.today.has-events::after {
+            background: white;
+        }
+
+        .day-number {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* 时间段视图 */
+        .timeline {
+            position: relative;
+        }
+
+        .time-slot {
+            display: flex;
+            align-items: flex-start;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border);
+            min-height: 40px;
+        }
+
+        .time-slot:last-child {
+            border-bottom: none;
+        }
+
+        .time-label {
+            width: 65px;
+            font-size: 0.8rem;
+            color: var(--text-light);
+            font-weight: 500;
+            flex-shrink: 0;
+            line-height: 32px;
+        }
+
+        .slot-content {
+            flex: 1;
+            margin-left: 15px;
+        }
+
+        .default-block {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid var(--warning);
+            padding: 6px 10px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.8rem;
+            color: #92400e;
+            font-weight: 500;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+        }
+
+        .default-block.sleep {
+            background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+            border-left-color: var(--primary);
+            color: #3730a3;
+        }
+
+        .event-item {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-left: 4px solid #3b82f6;
+            padding: 6px 10px;
+            border-radius: 0 6px 6px 0;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            cursor: grab;
+            user-select: none;
+            min-height: 36px;
+        }
+
+        .event-item:hover {
+            transform: translateX(5px);
+        }
+
+        .event-item.dragging {
+            cursor: grabbing;
+            opacity: 0.8;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        .event-item.drag-over {
+            border: 2px dashed var(--primary);
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+        }
+
+        /* 拖拽提示 */
+        .drag-hint {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            margin-top: 10px;
+            padding: 8px;
+            background: #f8fafc;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        /* 可放置区域样式 */
+        .time-slot.droppable {
+            transition: all 0.2s;
+        }
+
+        .time-slot.droppable.drag-over {
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+            border: 2px dashed var(--primary);
+            border-radius: 8px;
+        }
+
+        .time-slot.droppable.drag-over .empty-slot {
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* 30分钟间隔样式 */
+        .time-slot.interval-slot {
+            min-height: 45px;
+            padding: 4px 0;
+        }
+
+        .time-slot.interval-slot .time-label {
+            font-size: 0.8rem;
+        }
+
+        .time-slot.interval-slot .time-label.half-label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+
+        .time-slot.interval-slot .slot-content {
+            margin-left: 10px;
+        }
+
+        /* 可拖拽的默认时间块 */
+        .draggable-block {
+            cursor: grab;
+            transition: all 0.2s;
+            padding: 10px 12px;
+        }
+
+        .draggable-block:hover {
+            transform: translateX(3px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .draggable-block.dragging {
+            cursor: grabbing;
+            opacity: 0.8;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .default-block-content {
+            flex: 1;
+        }
+
+        .default-block-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .default-block-memo-row {
+            margin-top: 4px;
+        }
+
+        .default-memo-input {
+            background: rgba(255,255,255,0.5) !important;
+            font-size: 0.75rem !important;
+            padding: 3px 8px !important;
+        }
+
+        .event-item.completed {
+            opacity: 0.6;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            border-left-color: #9ca3af;
+        }
+
+        .event-item.completed .event-title {
+            text-decoration: line-through;
+            color: var(--text-light);
+        }
+
+        .checkbox {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #3b82f6;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .event-item.completed .checkbox {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .checkbox::after {
+            content: '✓';
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            opacity: 0;
+        }
+
+        .event-item.completed .checkbox::after {
+            opacity: 1;
+        }
+
+        .event-info {
+            flex: 1;
+        }
+
+        .event-title-row, .event-time-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1px;
+        }
+
+        .event-title {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.8rem;
+        }
+
+        .event-time {
+            font-size: 0.75rem;
+            color: var(--text-light);
+        }
+
+        .event-time-inline {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            background: rgba(99, 102, 241, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 4px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 2px 4px;
+            border-radius: 4px;
+            opacity: 0.6;
+            transition: all 0.2s;
+        }
+
+        .event-item:hover .icon-btn {
+            opacity: 1;
+        }
+
+        .icon-btn:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .event-memo-row {
+            margin-top: 6px;
+        }
+
+        .memo-input {
+            width: 100%;
+            padding: 4px 10px;
+            border: 1px solid transparent;
+            border-bottom: 1px solid #e2e8f0;
+            background: transparent;
+            font-size: 0.8rem;
+            color: var(--text-light);
+            border-radius: 0;
+            transition: all 0.3s;
+        }
+
+        .memo-input:hover, .memo-input:focus {
+            border-bottom-color: var(--primary);
+            background: rgba(255,255,255,0.5);
+            outline: none;
+        }
+
+        .memo-input::placeholder {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        .delete-btn {
+            background: rgba(239, 68, 68, 0.1);
+            border: none;
+            color: var(--danger);
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        .event-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+
+
+        .empty-slot {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            font-style: italic;
+            padding: 10px 0;
+        }
+
+        /* 统计 */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 12px 8px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 10px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        .stat-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .stat-tab {
+            padding: 4px 10px;
+            border: none;
+            background: none;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-light);
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .stat-tab:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+
+        .stat-tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .tab {
+            padding: 6px 14px;
+            border: none;
+            background: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-light);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .tab:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        /* 历史视图 */
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-date {
+            font-weight: 600;
+            color: var(--text);
+            margin: 15px 0 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .history-date:first-child {
+            margin-top: 0;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .history-item.completed {
+            opacity: 0.6;
+        }
+
+        .history-item.completed .history-title {
+            text-decoration: line-through;
+        }
+
+        .history-time {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            background: white;
+            padding: 4px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .history-title {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 单选按钮样式 */
+        .schedule-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .radio-label:hover {
+            border-color: var(--primary-light);
+            background: #f8fafc;
+        }
+
+        .radio-label input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary);
+        }
+
+        .radio-label:has(input[type="radio"]:checked) {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+        }
+
+        .radio-label span {
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        /* 手动时间输入 */
+        .time-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .time-input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .time-input-group .sublabel {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .time-input-group input[type="time"] {
+            padding: 12px 15px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .time-input-group input[type="time"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .conflict-warning {
+            margin-top: 10px;
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-radius: 8px;
+            color: #92400e;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* 默认时间区域 */
+        .default-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .edit-defaults-btn {
+            background: white;
+            border: 1px solid #86efac;
+            color: #15803d;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .edit-defaults-btn:hover {
+            background: #15803d;
+            color: white;
+        }
+
+        /* 默认时间段列表 */
+        .default-times ul {
+            list-style: none;
+        }
+
+        .default-times li {
+            padding: 4px 0;
+            font-size: 0.85rem;
+            color: #15803d;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .default-note {
+            margin-top: 8px;
+            font-size: 0.7rem;
+            color: #15803d;
+            opacity: 0.8;
+            line-height: 1.5;
+        }
+
+        .custom-indicator {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: #3b82f6;
+            border-radius: 50%;
+            margin: 0 3px;
+            vertical-align: middle;
+        }
+
+        /* 日历自定义标记 */
+        .day-cell.has-custom-defaults {
+            position: relative;
+        }
+
+        .day-cell.has-custom-defaults::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 6px;
+            height: 6px;
+            background: #3b82f6;
+            border-radius: 50%;
+        }
+
+        .day-cell.today.has-custom-defaults::before {
+            background: white;
+        }
+
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow: hidden;
+            transform: scale(0.9);
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.2rem;
+            color: var(--text);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: var(--danger);
+        }
+
+        .modal-body {
+            padding: 20px 25px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .modal-footer {
+            padding: 15px 25px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-footer .btn {
+            width: auto;
+            padding: 10px 20px;
+        }
+
+        /* 默认时间项 */
+        .default-block-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .default-block-item:hover {
+            border-color: var(--border);
+        }
+
+        .default-block-item.disabled {
+            opacity: 0.5;
+            background: #f1f5f9;
+        }
+
+        .default-block-checkbox {
+            width: 22px;
+            height: 22px;
+            accent-color: var(--primary);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .default-block-info {
+            flex: 1;
+        }
+
+        .default-block-name {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .default-block-time {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .default-block-edit {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .default-block-edit input {
+            width: 70px;
+            padding: 6px 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .default-block-edit span {
+            color: var(--text-light);
+        }
+
+        .reset-defaults-btn {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .reset-defaults-btn:hover {
+            background: linear-gradient(135deg, #fcd34d 0%, #fbbf24 100%);
+        }
+
+        /* 大模态框 */
+        .modal-large {
+            max-width: 650px;
+        }
+
+        /* 模态框标签页 */
+        .modal-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .modal-tab {
+            padding: 8px 16px;
+            border: none;
+            background: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-light);
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .modal-tab:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+
+        .modal-tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .modal-panel {
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* 批量设置区域 */
+        .batch-section {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .batch-section h4 {
+            font-size: 1rem;
+            color: var(--text);
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .batch-form .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .batch-form .form-col {
+            flex: 1;
+        }
+
+        .batch-form label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .batch-form input, .batch-form select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        .batch-form input:focus, .batch-form select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .batch-form textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .batch-form textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 日期选择模式 */
+        .date-select-mode {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .date-select-mode .radio-label {
+            flex: 1;
+            min-width: 80px;
+            padding: 10px;
+            justify-content: center;
+        }
+
+        /* 星期选择 */
+        .weekday-checkboxes {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .weekday-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .weekday-checkbox:hover {
+            border-color: var(--primary-light);
+        }
+
+        .weekday-checkbox:has(input:checked) {
+            border-color: var(--primary);
+            background: #eef2ff;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .weekday-checkbox input {
+            display: none;
+        }
+
+        /* 手动选择日历 */
+        .manual-dates-hint {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 10px;
+        }
+
+        .mini-calendar {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            border: 2px solid var(--border);
+        }
+
+        .mini-calendar .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+
+        .mini-calendar .weekday {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-light);
+            padding: 5px;
+        }
+
+        .mini-calendar .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .mini-calendar .day-cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .mini-calendar .day-cell:hover {
+            background: #f1f5f9;
+        }
+
+        .mini-calendar .day-cell.other-month {
+            color: var(--text-light);
+            opacity: 0.4;
+        }
+
+        .mini-calendar .day-cell.selected {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+
+        .mini-calendar .day-cell.today {
+            border-color: var(--primary);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .mini-calendar-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .mini-calendar-nav button {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--text-light);
+            padding: 5px 10px;
+        }
+
+        .mini-calendar-nav button:hover {
+            color: var(--primary);
+        }
+
+        .mini-calendar-nav span {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .selected-dates-display {
+            text-align: center;
+            padding: 10px;
+            background: #eef2ff;
+            border-radius: 8px;
+            margin-top: 10px;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* 批量添加按钮 */
+        .batch-add-btn {
+            width: 100%;
+            margin: 20px 0;
+        }
+
+        /* 批量预览 */
+        .batch-preview {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .batch-preview h4 {
+            color: #166534;
+            margin-bottom: 10px;
+        }
+
+        .batch-preview-content {
+            font-size: 0.9rem;
+            color: #15803d;
+        }
+
+        .batch-preview-item {
+            padding: 5px 0;
+            border-bottom: 1px dashed #86efac;
+        }
+
+        .batch-preview-item:last-child {
+            border-bottom: none;
+        }
+
+        /* 模态框日期导航 */
+        .modal-date-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+        }
+
+        .modal-date-nav .nav-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-date-nav .nav-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #eef2ff;
+        }
+
+        .modal-date-display {
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .modal-date-display span:first-child {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 1.1rem;
+            display: block;
+        }
+
+        .modal-date-weekday {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        /* 快速选择日期 */
+        .quick-date-select {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .quick-date-btn {
+            padding: 6px 14px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text);
+            transition: all 0.3s;
+        }
+
+        .quick-date-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #eef2ff;
+        }
+
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            animation: fadeIn 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>日程管家</h1>
+            <p>智能安排每一天，让生活更有序</p>
+        </div>
+
+        <div class="main-layout">
+            <!-- 左侧：日历 + 添加事项 + 统计 -->
+            <div class="left-panel">
+                <!-- 小日历 -->
+                <div class="card mini-calendar-card">
+                    <div class="mini-calendar-nav">
+                        <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+                        <span id="monthYear" class="mini-calendar-title">2026年3月</span>
+                        <button class="nav-btn" onclick="changeMonth(1)">›</button>
+                    </div>
+                    <div class="mini-calendar-view">
+                        <div class="weekdays mini">
+                            <div class="weekday">日</div>
+                            <div class="weekday">一</div>
+                            <div class="weekday">二</div>
+                            <div class="weekday">三</div>
+                            <div class="weekday">四</div>
+                            <div class="weekday">五</div>
+                            <div class="weekday">六</div>
+                        </div>
+                        <div class="days-grid mini" id="daysGrid"></div>
+                    </div>
+                    <button class="today-mini-btn" onclick="goToToday()">今天</button>
+                </div>
+
+                <!-- 添加事项 -->
+                <div class="card">
+                    <div class="card-title">
+                        添加事项
+                    </div>
+                    <form id="addForm">
+                        <div class="form-group">
+                            <input type="text" id="eventTitle" placeholder="事项名称..." required>
+                        </div>
+
+                        <div class="schedule-options compact">
+                            <label class="radio-label">
+                                <input type="radio" name="scheduleType" value="auto" checked onchange="toggleTimeInput()">
+                                <span>智能安排</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="scheduleType" value="manual" onchange="toggleTimeInput()">
+                                <span>手动指定</span>
+                            </label>
+                        </div>
+
+                        <div id="autoTimeSection" class="form-group compact">
+                            <select id="eventDuration">
+                                <option value="30">30分钟</option>
+                                <option value="60" selected>1小时</option>
+                                <option value="90">1.5小时</option>
+                                <option value="120">2小时</option>
+                                <option value="180">3小时</option>
+                            </select>
+                        </div>
+
+                        <div id="manualTimeSection" class="form-group" style="display:none;">
+                            <div class="time-inputs compact">
+                                <input type="time" id="manualStartTime" value="10:00">
+                                <input type="time" id="manualEndTime" value="11:00">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-compact">添加</button>
+                    </form>
+
+                    <div class="default-times compact">
+                        <div class="default-header">
+                            <h4>默认时间</h4>
+                            <button type="button" class="edit-defaults-btn" onclick="openDefaultsModal()">修改</button>
+                        </div>
+                        <ul id="defaultTimesList" class="compact">
+                            <li>00:00-09:00 睡觉</li>
+                            <li>09:00-10:00 早餐</li>
+                            <li>12:00-13:00 午餐</li>
+                            <li>18:00-20:00 锻炼+晚餐</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 统计 -->
+                <div class="card stats-card">
+                    <div class="stats-header-title">统计</div>
+                    <div class="stat-tabs compact">
+                        <button class="stat-tab active" onclick="switchStatTab('today')">今日</button>
+                        <button class="stat-tab" onclick="switchStatTab('week')">本周</button>
+                        <button class="stat-tab" onclick="switchStatTab('month')">本月</button>
+                        <button class="stat-tab" onclick="switchStatTab('quarter')">季度</button>
+                    </div>
+                    <div class="stats compact" id="statContent">
+                        <div class="stat-item">
+                            <div class="stat-value" id="totalCount">0</div>
+                            <div class="stat-label">总</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="completedCount">0</div>
+                            <div class="stat-label">完成</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="pendingCount">0</div>
+                            <div class="stat-label">待办</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中间：日程时间轴 -->
+            <div class="center-panel">
+                <div class="card schedule-card">
+                    <div class="card-title">
+                        <span id="selectedDate">2026年3月5日</span>
+                    </div>
+                    <div class="timeline" id="timeline"></div>
+                </div>
+            </div>
+
+            <!-- 右侧：临时任务 -->
+            <div class="right-tasks-panel">
+                <!-- 待办任务 -->
+                <div class="card tasks-card">
+                    <div class="card-title tasks-header">
+                        <span>临时任务</span>
+                        <span class="task-count" id="taskCount">0</span>
+                    </div>
+                    <div class="tasks-list" id="tasksList">
+                        <div class="task-item example">
+                            <input type="checkbox" class="task-checkbox" onchange="toggleExampleTask(this)">
+                            <span class="task-text">洗衣服</span>
+                            <button class="task-delete" onclick="this.parentElement.remove()">×</button>
+                        </div>
+                    </div>
+                    <input type="text" 
+                           class="task-input" 
+                           id="taskInput" 
+                           placeholder="添加新任务，按回车确认..."
+                           onkeypress="handleTaskInput(event)">
+                </div>
+
+                <!-- 快速便签 -->
+                <div class="card notes-card">
+                    <div class="card-title">快速便签</div>
+                    <textarea class="quick-notes" id="quickNotes" placeholder="随手记录..." onchange="saveQuickNotes(this.value)"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 默认时间设置模态框 -->
+    <div class="modal-overlay" id="defaultsModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>修改默认时间</h3>
+                <button class="modal-close" onclick="closeDefaultsModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <!-- 标签页切换 -->
+                <div class="modal-tabs">
+                    <button class="modal-tab active" onclick="switchModalTab('single')">单日设置</button>
+                    <button class="modal-tab" onclick="switchModalTab('batch')">批量设置</button>
+                </div>
+
+                <!-- 单日设置面板 -->
+                <div id="singleDayPanel" class="modal-panel">
+                    <!-- 日期切换 -->
+                    <div class="modal-date-nav">
+                        <button class="nav-btn" onclick="changeModalDate(-1)">‹</button>
+                        <div class="modal-date-display">
+                            <span id="modalDate">2026年3月5日</span>
+                            <span class="modal-date-weekday" id="modalWeekday">周四</span>
+                        </div>
+                        <button class="nav-btn" onclick="changeModalDate(1)">›</button>
+                    </div>
+
+                    <!-- 快速选择日期 -->
+                    <div class="quick-date-select">
+                        <button class="quick-date-btn" onclick="setModalDateToToday()">今天</button>
+                        <button class="quick-date-btn" onclick="setModalDateToSelected()">当前选中</button>
+                    </div>
+
+                    <p style="margin: 15px 0; color: var(--text-light); font-size: 0.9rem;">
+                        为此日期自定义默认时间：
+                    </p>
+                    <div id="defaultBlocksList"></div>
+                    <button class="reset-defaults-btn" onclick="resetDefaultsForDate()">
+                        恢复系统默认设置
+                    </button>
+                </div>
+
+                <!-- 批量设置面板 -->
+                <div id="batchPanel" class="modal-panel" style="display:none;">
+                    <div class="batch-section">
+                        <h4>添加自定义默认时间</h4>
+                        <div class="batch-form">
+                            <div class="form-row">
+                                <div class="form-col">
+                                    <label>事项名称</label>
+                                    <input type="text" id="batchBlockName" placeholder="如：会议、健身、学习">
+                                </div>
+                            </div>
+                            <div class="form-row time-row">
+                                <div class="form-col">
+                                    <label>开始时间</label>
+                                    <input type="time" id="batchBlockStart" value="09:00">
+                                </div>
+                                <div class="form-col">
+                                    <label>结束时间</label>
+                                    <input type="time" id="batchBlockEnd" value="10:00">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="batch-section">
+                        <h4>选择日期</h4>
+                        <div class="date-select-mode">
+                            <label class="radio-label">
+                                <input type="radio" name="dateSelectMode" value="weekday" checked onchange="toggleDateSelectMode()">
+                                <span>按星期</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="dateSelectMode" value="range" onchange="toggleDateSelectMode()">
+                                <span>日期范围</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="dateSelectMode" value="manual" onchange="toggleDateSelectMode()">
+                                <span>手动多选</span>
+                            </label>
+                        </div>
+
+                        <!-- 按星期选择 -->
+                        <div id="weekdaySelect" class="date-select-content">
+                            <div class="weekday-checkboxes">
+                                <label class="weekday-checkbox"><input type="checkbox" value="1"><span>周一</span></label>
+                                <label class="weekday-checkbox"><input type="checkbox" value="2"><span>周二</span></label>
+                                <label class="weekday-checkbox"><input type="checkbox" value="3"><span>周三</span></label>
+                                <label class="weekday-checkbox"><input type="checkbox" value="4"><span>周四</span></label>
+                                <label class="weekday-checkbox"><input type="checkbox" value="5"><span>周五</span></label>
+                                <label class="weekday-checkbox"><input type="checkbox" value="6"><span>周六</span></label>
+                                <label class="weekday-checkbox"><input type="checkbox" value="0"><span>周日</span></label>
+                            </div>
+                            <div class="form-row" style="margin-top:15px;">
+                                <div class="form-col">
+                                    <label>生效周数（从本周开始）</label>
+                                    <select id="weekdayWeeks">
+                                        <option value="1">1周</option>
+                                        <option value="2">2周</option>
+                                        <option value="4" selected>4周</option>
+                                        <option value="8">8周</option>
+                                        <option value="12">12周</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 日期范围选择 -->
+                        <div id="rangeSelect" class="date-select-content" style="display:none;">
+                            <div class="form-row time-row">
+                                <div class="form-col">
+                                    <label>开始日期</label>
+                                    <input type="date" id="rangeStartDate">
+                                </div>
+                                <div class="form-col">
+                                    <label>结束日期</label>
+                                    <input type="date" id="rangeEndDate">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 手动多选 -->
+                        <div id="manualSelect" class="date-select-content" style="display:none;">
+                            <div class="manual-dates-hint">在下方日历中点击选择多个日期</div>
+                            <div class="mini-calendar" id="miniCalendar"></div>
+                            <div class="selected-dates-display" id="selectedDatesDisplay">已选择 0 个日期</div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary batch-add-btn" onclick="addBatchDefaultBlock()">
+                        添加到选中日期
+                    </button>
+
+                    <div class="batch-preview" id="batchPreview" style="display:none;">
+                        <h4>即将应用的设置</h4>
+                        <div class="batch-preview-content" id="batchPreviewContent"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDefaultsModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveDefaultsForDate()">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 生成用户唯一标识（基于浏览器指纹）
+        function getUserId() {
+            let userId = localStorage.getItem('owl-user-id');
+            if (!userId) {
+                userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('owl-user-id', userId);
+            }
+            return userId;
+        }
+
+        // 数据存储（每个用户独立）
+        const USER_ID = getUserId();
+        const STORAGE_KEY = 'owl-schedule-data-' + USER_ID;
+        const DEFAULTS_KEY = 'owl-defaults-data-' + USER_ID;
+        const QUICK_TASKS_KEY = 'owl-quick-tasks-' + USER_ID;
+        const TASKS_LIST_KEY = 'owl-tasks-list-' + USER_ID;
+        const QUICK_NOTES_KEY = 'owl-quick-notes-' + USER_ID;
+        let currentDate = new Date();
+        let selectedDate = new Date();
+        let scheduleData = {};
+        let customDefaults = {}; // 存储每日自定义的默认时间
+        let quickTasks = []; // 临时任务列表
+        let tasksList = []; // 任务清单
+        let currentTaskTab = 'today'; // 当前任务标签
+
+        // 系统默认保护时间段 (小时)
+        const SYSTEM_DEFAULT_BLOCKS = [
+            { id: 'sleep', start: 0, end: 9, name: '睡觉时间', type: 'sleep', enabled: true, draggable: true, memo: '' },
+            { id: 'breakfast', start: 9, end: 10, name: '早餐时间', type: 'default', enabled: true, draggable: true, memo: '' },
+            { id: 'lunch', start: 12, end: 13, name: '午餐时间', type: 'default', enabled: true, draggable: true, memo: '' },
+            { id: 'dinner', start: 18, end: 20, name: '锻炼 + 晚餐', type: 'default', enabled: true, draggable: true, memo: '' }
+        ];
+
+        // 当前正在编辑默认时间的日期（用于模态框）
+        let editingDefaultsDate = new Date();
+
+        // 批量设置相关变量
+        let batchSelectedDates = [];
+        let miniCalendarDate = new Date();
+        let currentModalTab = 'single';
+
+        // 获取某天的默认时间（优先使用自定义，否则用系统默认）
+        function getDefaultBlocksForDate(date) {
+            const key = getDateKey(date);
+            if (customDefaults[key]) {
+                return customDefaults[key];
+            }
+            return SYSTEM_DEFAULT_BLOCKS;
+        }
+
+        // 检查某天是否有自定义默认时间
+        function hasCustomDefaults(date) {
+            const key = getDateKey(date);
+            return !!customDefaults[key];
+        }
+
+        // 初始化
+        function init() {
+            loadData();
+            renderCalendar();
+            renderTimeline();
+            renderHistory();
+            updateStats();
+            updateDefaultTimesDisplay();
+            renderQuickTasks();
+            renderTasksList();
+        }
+
+        // 切换时间输入显示
+        function toggleTimeInput() {
+            const scheduleType = document.querySelector('input[name="scheduleType"]:checked').value;
+            const autoSection = document.getElementById('autoTimeSection');
+            const manualSection = document.getElementById('manualTimeSection');
+
+            if (scheduleType === 'auto') {
+                autoSection.style.display = 'block';
+                manualSection.style.display = 'none';
+            } else {
+                autoSection.style.display = 'none';
+                manualSection.style.display = 'block';
+            }
+        }
+
+        // 检查时间是否与默认时间冲突
+        function checkTimeConflict(startHour, endHour) {
+            const defaultBlocks = getDefaultBlocksForDate(selectedDate).filter(b => b.enabled);
+            for (const block of defaultBlocks) {
+                if ((startHour < block.end && endHour > block.start)) {
+                    return block;
+                }
+            }
+            return null;
+        }
+
+        // 检查时间段是否已有事件
+        function checkEventConflict(date, startHour, endHour, excludeId = null) {
+            const events = getDayEvents(date);
+            for (const event of events) {
+                if (excludeId && event.id === excludeId) continue;
+                if (startHour < event.endHour && endHour > event.startHour) {
+                    return event;
+                }
+            }
+            return null;
+        }
+
+        // 加载数据
+        function loadData() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            if (data) {
+                scheduleData = JSON.parse(data);
+            }
+            const defaultsData = localStorage.getItem(DEFAULTS_KEY);
+            if (defaultsData) {
+                customDefaults = JSON.parse(defaultsData);
+            }
+            const quickTasksData = localStorage.getItem(QUICK_TASKS_KEY);
+            if (quickTasksData) {
+                quickTasks = JSON.parse(quickTasksData);
+            }
+            const tasksListData = localStorage.getItem(TASKS_LIST_KEY);
+            if (tasksListData) {
+                tasksList = JSON.parse(tasksListData);
+            }
+            const quickNotesData = localStorage.getItem(QUICK_NOTES_KEY);
+            if (quickNotesData) {
+                document.getElementById('quickNotes').value = quickNotesData;
+            }
+        }
+
+        // 保存数据
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(scheduleData));
+            localStorage.setItem(DEFAULTS_KEY, JSON.stringify(customDefaults));
+            localStorage.setItem(QUICK_TASKS_KEY, JSON.stringify(quickTasks));
+            localStorage.setItem(TASKS_LIST_KEY, JSON.stringify(tasksList));
+        }
+
+        // 保存便签
+        function saveQuickNotes(notes) {
+            localStorage.setItem(QUICK_NOTES_KEY, notes);
+        }
+
+        // 渲染临时任务
+        function renderQuickTasks() {
+            const list = document.getElementById('quickTasksList');
+            if (!list) return;
+            
+            if (quickTasks.length === 0) {
+                list.innerHTML = '<div class="quick-task-item" style="color:#94a3b8;font-size:0.85rem;">暂无临时任务，在下方添加...</div>';
+                return;
+            }
+            
+            list.innerHTML = quickTasks.map((task, index) => `
+                <div class="quick-task-item ${task.completed ? 'completed' : ''}">
+                    <input type="checkbox" 
+                           class="quick-task-checkbox" 
+                           ${task.completed ? 'checked' : ''}
+                           onchange="toggleQuickTaskByIndex(${index})">
+                    <span class="quick-task-text">${task.text}</span>
+                    <button class="quick-task-delete" onclick="deleteQuickTaskByIndex(${index})">×</button>
+                </div>
+            `).join('');
+        }
+
+        // 渲染任务清单
+        function renderTasksList() {
+            const list = document.getElementById('tasksList');
+            const countEl = document.getElementById('taskCount');
+            if (!list) return;
+            
+            let filteredTasks = [];
+            
+            if (currentTaskTab === 'today') {
+                const todayKey = getDateKey(new Date());
+                filteredTasks = tasksList.filter(t => t.date === todayKey || !t.date);
+            } else if (currentTaskTab === 'pending') {
+                filteredTasks = tasksList.filter(t => !t.completed);
+            } else if (currentTaskTab === 'completed') {
+                filteredTasks = tasksList.filter(t => t.completed);
+            }
+            
+            countEl.textContent = filteredTasks.length;
+            
+            if (filteredTasks.length === 0) {
+                list.innerHTML = '<div style="color:#94a3b8;font-size:0.85rem;text-align:center;padding:20px;">暂无任务</div>';
+                return;
+            }
+            
+            list.innerHTML = filteredTasks.map((task, index) => `
+                <div class="task-item ${task.completed ? 'completed' : ''}">
+                    <input type="checkbox" 
+                           class="task-checkbox" 
+                           ${task.completed ? 'checked' : ''}
+                           onchange="toggleTask(${task.id})">
+                    <span class="task-text">${task.text}</span>
+                    <button class="task-delete" onclick="deleteTask(${task.id})">×</button>
+                </div>
+            `).join('');
+        }
+
+        // 切换任务标签
+        function switchTaskTab(tab) {
+            currentTaskTab = tab;
+            document.querySelectorAll('.task-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTasksList();
+        }
+
+        // 添加任务
+        function addTask(text) {
+            tasksList.push({
+                id: Date.now(),
+                text: text,
+                completed: false,
+                date: getDateKey(new Date()),
+                createdAt: new Date().toISOString()
+            });
+            saveData();
+            renderTasksList();
+        }
+
+        // 处理任务输入
+        function handleTaskInput(e) {
+            if (e.key !== 'Enter') return;
+            const input = e.target;
+            const text = input.value.trim();
+            if (!text) return;
+            addTask(text);
+            input.value = '';
+        }
+
+        // 切换任务状态
+        function toggleTask(taskId) {
+            const task = tasksList.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                saveData();
+                renderTasksList();
+            }
+        }
+
+        // 删除任务
+        function deleteTask(taskId) {
+            tasksList = tasksList.filter(t => t.id !== taskId);
+            saveData();
+            renderTasksList();
+        }
+
+        // 示例任务切换
+        function toggleExampleTask(checkbox) {
+            const item = checkbox.closest('.task-item');
+            if (checkbox.checked) {
+                item.classList.add('completed');
+            } else {
+                item.classList.remove('completed');
+            }
+        }
+
+        // 添加临时任务
+        function addQuickTask() {
+            const input = document.getElementById('quickTaskInput');
+            if (!input) return;
+            input.focus();
+        }
+
+        // 处理临时任务输入
+        function handleQuickTaskInput(e) {
+            if (e.key !== 'Enter') return;
+            
+            const input = e.target;
+            const text = input.value.trim();
+            
+            if (!text) return;
+            
+            quickTasks.push({
+                id: Date.now(),
+                text: text,
+                completed: false,
+                createdAt: new Date().toISOString()
+            });
+            
+            saveData();
+            renderQuickTasks();
+            input.value = '';
+        }
+
+        // 切换临时任务完成状态
+        function toggleQuickTaskByIndex(index) {
+            if (quickTasks[index]) {
+                quickTasks[index].completed = !quickTasks[index].completed;
+                saveData();
+                renderQuickTasks();
+            }
+        }
+
+        // 删除临时任务
+        function deleteQuickTaskByIndex(index) {
+            quickTasks.splice(index, 1);
+            saveData();
+            renderQuickTasks();
+        }
+
+        // 获取日期键
+        function getDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        // 更新默认时间显示
+        function updateDefaultTimesDisplay() {
+            const blocks = getDefaultBlocksForDate(selectedDate);
+            const list = document.getElementById('defaultTimesList');
+            const hasCustom = customDefaults[getDateKey(selectedDate)];
+
+            list.innerHTML = blocks.filter(b => b.enabled).map(block => {
+                return `<li>${formatTime(block.start)}-${formatTime(block.end)} ${block.name.replace(/[💤🍳🍱💪🍽️]/g, '').trim()}</li>`;
+            }).join('');
+
+            // 更新按钮文字
+            const btn = document.querySelector('.edit-defaults-btn');
+            if (btn) {
+                btn.textContent = hasCustom ? '已自定义' : '修改';
+                btn.style.background = hasCustom ? '#dbeafe' : 'white';
+                btn.style.color = hasCustom ? '#1d4ed8' : '#15803d';
+            }
+        }
+
+        // 打开默认时间设置模态框
+        function openDefaultsModal() {
+            const modal = document.getElementById('defaultsModal');
+            // 默认编辑当前选中的日期
+            editingDefaultsDate = new Date(selectedDate);
+            updateModalDateDisplay();
+            renderDefaultBlocksList();
+            // 初始化批量设置
+            initBatchSettings();
+            modal.classList.add('active');
+        }
+
+        // 切换模态框标签页
+        function switchModalTab(tab) {
+            currentModalTab = tab;
+            document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.getElementById('singleDayPanel').style.display = tab === 'single' ? 'block' : 'none';
+            document.getElementById('batchPanel').style.display = tab === 'batch' ? 'block' : 'none';
+
+            if (tab === 'batch') {
+                initBatchSettings();
+            }
+        }
+
+        // 初始化批量设置
+        function initBatchSettings() {
+            batchSelectedDates = [];
+            miniCalendarDate = new Date();
+            renderMiniCalendar();
+            updateSelectedDatesDisplay();
+
+            // 设置默认日期范围
+            const today = new Date();
+            const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
+            document.getElementById('rangeStartDate').value = getDateKey(today);
+            document.getElementById('rangeEndDate').value = getDateKey(nextMonth);
+        }
+
+        // 切换日期选择模式
+        function toggleDateSelectMode() {
+            const mode = document.querySelector('input[name="dateSelectMode"]:checked').value;
+            document.getElementById('weekdaySelect').style.display = mode === 'weekday' ? 'block' : 'none';
+            document.getElementById('rangeSelect').style.display = mode === 'range' ? 'block' : 'none';
+            document.getElementById('manualSelect').style.display = mode === 'manual' ? 'block' : 'none';
+        }
+
+        // 渲染小日历
+        function renderMiniCalendar() {
+            const container = document.getElementById('miniCalendar');
+            const year = miniCalendarDate.getFullYear();
+            const month = miniCalendarDate.getMonth();
+
+            let html = `
+                <div class="mini-calendar-nav">
+                    <button onclick="changeMiniCalendarMonth(-1)">‹</button>
+                    <span>${year}年${month + 1}月</span>
+                    <button onclick="changeMiniCalendarMonth(1)">›</button>
+                </div>
+                <div class="weekdays">
+                    <div class="weekday">日</div>
+                    <div class="weekday">一</div>
+                    <div class="weekday">二</div>
+                    <div class="weekday">三</div>
+                    <div class="weekday">四</div>
+                    <div class="weekday">五</div>
+                    <div class="weekday">六</div>
+                </div>
+                <div class="days-grid">
+            `;
+
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startPadding = firstDay.getDay();
+            const daysInMonth = lastDay.getDate();
+            const today = new Date();
+
+            // 上月填充
+            const prevMonth = new Date(year, month, 0);
+            for (let i = startPadding - 1; i >= 0; i--) {
+                const day = prevMonth.getDate() - i;
+                html += `<div class="day-cell other-month">${day}</div>`;
+            }
+
+            // 当月
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const isToday = date.toDateString() === today.toDateString();
+                const isSelected = batchSelectedDates.some(d => d.toDateString() === date.toDateString());
+                const classes = [];
+                if (isToday) classes.push('today');
+                if (isSelected) classes.push('selected');
+
+                html += `<div class="day-cell ${classes.join(' ')}" onclick="toggleBatchDate(${year}, ${month}, ${day})">${day}</div>`;
+            }
+
+            // 下月填充
+            const remaining = (7 - ((startPadding + daysInMonth) % 7)) % 7;
+            for (let day = 1; day <= remaining; day++) {
+                html += `<div class="day-cell other-month">${day}</div>`;
+            }
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 切换小日历月份
+        function changeMiniCalendarMonth(delta) {
+            miniCalendarDate.setMonth(miniCalendarDate.getMonth() + delta);
+            renderMiniCalendar();
+        }
+
+        // 切换批量选择日期
+        function toggleBatchDate(year, month, day) {
+            const date = new Date(year, month, day);
+            const index = batchSelectedDates.findIndex(d => d.toDateString() === date.toDateString());
+
+            if (index === -1) {
+                batchSelectedDates.push(date);
+            } else {
+                batchSelectedDates.splice(index, 1);
+            }
+
+            renderMiniCalendar();
+            updateSelectedDatesDisplay();
+        }
+
+        // 更新已选择日期显示
+        function updateSelectedDatesDisplay() {
+            const display = document.getElementById('selectedDatesDisplay');
+            display.textContent = `已选择 ${batchSelectedDates.length} 个日期`;
+        }
+
+        // 获取批量设置的日期列表
+        function getBatchDates() {
+            const mode = document.querySelector('input[name="dateSelectMode"]:checked').value;
+            const dates = [];
+
+            if (mode === 'weekday') {
+                // 按星期选择
+                const checkedWeekdays = Array.from(document.querySelectorAll('.weekday-checkbox input:checked'))
+                    .map(cb => parseInt(cb.value));
+                const weeks = parseInt(document.getElementById('weekdayWeeks').value);
+                const today = new Date();
+
+                for (let w = 0; w < weeks; w++) {
+                    const weekStart = new Date(today);
+                    weekStart.setDate(today.getDate() + w * 7);
+
+                    for (let d = 0; d < 7; d++) {
+                        const date = new Date(weekStart);
+                        date.setDate(weekStart.getDate() + d);
+                        if (checkedWeekdays.includes(date.getDay())) {
+                            dates.push(date);
+                        }
+                    }
+                }
+            } else if (mode === 'range') {
+                // 日期范围
+                const startStr = document.getElementById('rangeStartDate').value;
+                const endStr = document.getElementById('rangeEndDate').value;
+                if (startStr && endStr) {
+                    const start = new Date(startStr);
+                    const end = new Date(endStr);
+                    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                        dates.push(new Date(d));
+                    }
+                }
+            } else if (mode === 'manual') {
+                // 手动选择
+                dates.push(...batchSelectedDates);
+            }
+
+            return dates;
+        }
+
+        // 添加批量默认时间块
+        function addBatchDefaultBlock() {
+            const name = document.getElementById('batchBlockName').value.trim();
+            const startTime = document.getElementById('batchBlockStart').value;
+            const endTime = document.getElementById('batchBlockEnd').value;
+
+            if (!name || !startTime || !endTime) {
+                alert('请填写完整信息');
+                return;
+            }
+
+            const [startH, startM] = startTime.split(':').map(Number);
+            const [endH, endM] = endTime.split(':').map(Number);
+            const startHour = startH + startM / 60;
+            const endHour = endH + endM / 60;
+
+            if (endHour <= startHour) {
+                alert('结束时间必须晚于开始时间');
+                return;
+            }
+
+            const dates = getBatchDates();
+            if (dates.length === 0) {
+                alert('请至少选择一个日期');
+                return;
+            }
+
+            // 显示预览
+            const preview = document.getElementById('batchPreview');
+            const previewContent = document.getElementById('batchPreviewContent');
+
+            let previewHtml = `
+                <div class="batch-preview-item">
+                    <strong>事项：</strong>${name}<br>
+                    <strong>时间：</strong>${startTime} - ${endTime}<br>
+                    <strong>日期：</strong>共 ${dates.length} 天
+                </div>
+            `;
+
+            // 限制预览显示的日期数量
+            const displayDates = dates.slice(0, 5);
+            const remaining = dates.length - 5;
+
+            displayDates.forEach(date => {
+                previewHtml += `<div class="batch-preview-item">${date.toLocaleDateString('zh-CN')}</div>`;
+            });
+
+            if (remaining > 0) {
+                previewHtml += `<div class="batch-preview-item">...还有 ${remaining} 天</div>`;
+            }
+
+            previewContent.innerHTML = previewHtml;
+            preview.style.display = 'block';
+
+            // 保存到自定义默认时间
+            dates.forEach(date => {
+                const key = getDateKey(date);
+                if (!customDefaults[key]) {
+                    customDefaults[key] = JSON.parse(JSON.stringify(SYSTEM_DEFAULT_BLOCKS));
+                }
+
+                // 添加新的自定义时间块
+                customDefaults[key].push({
+                    id: 'custom_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    start: startHour,
+                    end: endHour,
+                    name: name,
+                    type: 'custom',
+                    enabled: true
+                });
+            });
+
+            saveData();
+            showNotification(`已为 ${dates.length} 个日期添加"${name}"`);
+
+            // 清空表单
+            document.getElementById('batchBlockName').value = '';
+            batchSelectedDates = [];
+            renderMiniCalendar();
+            updateSelectedDatesDisplay();
+        }
+
+        // 更新模态框日期显示
+        function updateModalDateDisplay() {
+            const dateStr = editingDefaultsDate.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+            const weekdayStr = editingDefaultsDate.toLocaleDateString('zh-CN', { weekday: 'long' });
+            document.getElementById('modalDate').textContent = dateStr;
+            document.getElementById('modalWeekday').textContent = weekdayStr;
+        }
+
+        // 切换模态框中的日期
+        function changeModalDate(delta) {
+            editingDefaultsDate.setDate(editingDefaultsDate.getDate() + delta);
+            updateModalDateDisplay();
+            renderDefaultBlocksList();
+        }
+
+        // 设置模态框日期为今天
+        function setModalDateToToday() {
+            editingDefaultsDate = new Date();
+            updateModalDateDisplay();
+            renderDefaultBlocksList();
+        }
+
+        // 设置模态框日期为当前选中的日期
+        function setModalDateToSelected() {
+            editingDefaultsDate = new Date(selectedDate);
+            updateModalDateDisplay();
+            renderDefaultBlocksList();
+        }
+
+        // 关闭模态框
+        function closeDefaultsModal() {
+            document.getElementById('defaultsModal').classList.remove('active');
+        }
+
+        // 渲染默认时间块列表
+        function renderDefaultBlocksList() {
+            const blocks = getDefaultBlocksForDate(editingDefaultsDate);
+            const container = document.getElementById('defaultBlocksList');
+            const isCustom = !!customDefaults[getDateKey(editingDefaultsDate)];
+
+            container.innerHTML = blocks.map((block, index) => {
+                const isSystemBlock = ['sleep', 'breakfast', 'lunch', 'dinner'].includes(block.id);
+                const typeLabel = isSystemBlock ? '系统默认' : '自定义';
+
+                return `
+                <div class="default-block-item ${block.enabled ? '' : 'disabled'}" data-index="${index}">
+                    <input type="checkbox" class="default-block-checkbox"
+                           ${block.enabled ? 'checked' : ''}
+                           onchange="toggleDefaultBlock(${index})">
+                    <div class="default-block-info">
+                        <div class="default-block-name">${block.name}</div>
+                        <div class="default-block-time">${typeLabel}: ${formatTime(block.start)}-${formatTime(block.end)}</div>
+                    </div>
+                    <div class="default-block-edit">
+                        <input type="time" value="${formatTime(block.start)}"
+                               onchange="updateBlockTime(${index}, 'start', this.value)"
+                               ${!block.enabled ? 'disabled' : ''}>
+                        <span>-</span>
+                        <input type="time" value="${formatTime(block.end)}"
+                               onchange="updateBlockTime(${index}, 'end', this.value)"
+                               ${!block.enabled ? 'disabled' : ''}>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        // 切换默认时间块启用状态
+        function toggleDefaultBlock(index) {
+            const key = getDateKey(editingDefaultsDate);
+            if (!customDefaults[key]) {
+                customDefaults[key] = JSON.parse(JSON.stringify(SYSTEM_DEFAULT_BLOCKS));
+            }
+            customDefaults[key][index].enabled = !customDefaults[key][index].enabled;
+            renderDefaultBlocksList();
+        }
+
+        // 更新默认时间块时间
+        function updateBlockTime(index, field, value) {
+            const [hours, minutes] = value.split(':').map(Number);
+            const timeValue = hours + minutes / 60;
+
+            const key = getDateKey(editingDefaultsDate);
+            if (!customDefaults[key]) {
+                customDefaults[key] = JSON.parse(JSON.stringify(SYSTEM_DEFAULT_BLOCKS));
+            }
+
+            if (field === 'start') {
+                customDefaults[key][index].start = timeValue;
+            } else {
+                customDefaults[key][index].end = timeValue;
+            }
+
+            // 验证时间合理性
+            const block = customDefaults[key][index];
+            if (block.end <= block.start) {
+                alert('结束时间必须晚于开始时间');
+                renderDefaultBlocksList();
+            }
+        }
+
+        // 保存某天的默认时间设置
+        function saveDefaultsForDate() {
+            saveData();
+            closeDefaultsModal();
+            // 如果编辑的是当前选中的日期，更新显示
+            if (editingDefaultsDate.toDateString() === selectedDate.toDateString()) {
+                updateDefaultTimesDisplay();
+            }
+            renderCalendar();
+            renderTimeline();
+            showNotification('默认时间设置已保存');
+        }
+
+        // 重置某天的默认时间为系统默认
+        function resetDefaultsForDate() {
+            const key = getDateKey(editingDefaultsDate);
+            delete customDefaults[key];
+            saveData();
+            renderDefaultBlocksList();
+            // 如果编辑的是当前选中的日期，更新显示
+            if (editingDefaultsDate.toDateString() === selectedDate.toDateString()) {
+                updateDefaultTimesDisplay();
+            }
+            renderCalendar();
+            renderTimeline();
+            document.getElementById('batchPreview').style.display = 'none';
+            showNotification('已恢复系统默认设置');
+        }
+
+        // 删除自定义默认时间块
+        function removeCustomBlock(index) {
+            const key = getDateKey(editingDefaultsDate);
+            if (customDefaults[key]) {
+                customDefaults[key].splice(index, 1);
+                if (customDefaults[key].length === 0) {
+                    delete customDefaults[key];
+                }
+                saveData();
+                renderDefaultBlocksList();
+                if (editingDefaultsDate.toDateString() === selectedDate.toDateString()) {
+                    updateDefaultTimesDisplay();
+                }
+                renderCalendar();
+                renderTimeline();
+            }
+        }
+
+        // 获取某天的日程
+        function getDayEvents(date) {
+            const key = getDateKey(date);
+            return scheduleData[key] || [];
+        }
+
+        // 查找可用时间段
+        function findAvailableSlot(date, durationMinutes) {
+            const events = getDayEvents(date);
+            const durationHours = durationMinutes / 60;
+
+            // 获取该日期的默认时间设置
+            const defaultBlocks = getDefaultBlocksForDate(date).filter(b => b.enabled);
+
+            // 生成所有已占用的时间段
+            const occupied = [];
+
+            // 添加默认保护时间段
+            defaultBlocks.forEach(block => {
+                occupied.push({ start: block.start, end: block.end });
+            });
+
+            // 添加已有事件的时间段
+            events.forEach(event => {
+                occupied.push({ start: event.startHour, end: event.endHour });
+            });
+
+            // 排序
+            occupied.sort((a, b) => a.start - b.start);
+
+            // 找到最早可开始的非默认时间（从9点或第一个默认时间之后开始）
+            let current = 9;
+
+            for (const block of occupied) {
+                if (current < block.start) {
+                    const available = block.start - current;
+                    if (available >= durationHours) {
+                        return { start: current, end: current + durationHours };
+                    }
+                }
+                current = Math.max(current, block.end);
+            }
+
+            // 检查最后一个空闲段到23:00
+            if (current < 23 && (23 - current) >= durationHours) {
+                return { start: current, end: current + durationHours };
+            }
+
+            return null;
+        }
+
+        // 添加事项
+        document.getElementById('addForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const title = document.getElementById('eventTitle').value.trim();
+            if (!title) return;
+
+            const scheduleType = document.querySelector('input[name="scheduleType"]:checked').value;
+            let startHour, endHour, duration;
+
+            const key = getDateKey(selectedDate);
+            if (!scheduleData[key]) {
+                scheduleData[key] = [];
+            }
+
+            if (scheduleType === 'auto') {
+                // 智能安排模式
+                duration = parseInt(document.getElementById('eventDuration').value);
+                const slot = findAvailableSlot(selectedDate, duration);
+
+                if (!slot) {
+                    alert('今天的时间已经排满啦！换个时间段或者删除一些事项吧~');
+                    return;
+                }
+
+                startHour = slot.start;
+                endHour = slot.end;
+            } else {
+                // 手动指定模式
+                const startTime = document.getElementById('manualStartTime').value;
+                const endTime = document.getElementById('manualEndTime').value;
+
+                if (!startTime || !endTime) {
+                    alert('请填写开始和结束时间');
+                    return;
+                }
+
+                const [startH, startM] = startTime.split(':').map(Number);
+                const [endH, endM] = endTime.split(':').map(Number);
+                startHour = startH + startM / 60;
+                endHour = endH + endM / 60;
+
+                if (endHour <= startHour) {
+                    alert('结束时间必须晚于开始时间');
+                    return;
+                }
+
+                // 计算时长
+                duration = Math.round((endHour - startHour) * 60);
+
+                // 检查与默认时间的冲突
+                const conflict = checkTimeConflict(startHour, endHour);
+                if (conflict) {
+                    const confirmed = confirm(`该时间段与"${conflict.name}"冲突，是否仍要添加？`);
+                    if (!confirmed) return;
+                }
+
+                // 检查与已有事件的冲突
+                const eventConflict = checkEventConflict(selectedDate, startHour, endHour);
+                if (eventConflict) {
+                    alert(`该时间段与已有事项"${eventConflict.title}"冲突，请选择其他时间`);
+                    return;
+                }
+            }
+
+            const event = {
+                id: Date.now(),
+                title: title,
+                startHour: startHour,
+                endHour: endHour,
+                duration: duration,
+                completed: false,
+                memo: '', // 备忘录
+                createdAt: new Date().toISOString()
+            };
+
+            scheduleData[key].push(event);
+            scheduleData[key].sort((a, b) => a.startHour - b.startHour);
+
+            saveData();
+            renderCalendar();
+            renderTimeline();
+            renderHistory();
+            updateStats();
+
+            // 清空表单
+            document.getElementById('eventTitle').value = '';
+
+            // 显示提示
+            const startTimeStr = formatTime(startHour);
+            const endTimeStr = formatTime(endHour);
+            const modeText = scheduleType === 'auto' ? '智能安排' : '手动指定';
+            showNotification(`已${modeText} "${title}" 在 ${startTimeStr}-${endTimeStr}`);
+        });
+
+        // 格式化时间
+        function formatTime(hour) {
+            const h = Math.floor(hour);
+            const m = Math.round((hour - h) * 60);
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // 切换完成状态
+        function toggleComplete(dateKey, eventId) {
+            const events = scheduleData[dateKey];
+            const event = events.find(e => e.id === eventId);
+            if (event) {
+                event.completed = !event.completed;
+                saveData();
+                renderTimeline();
+                renderHistory();
+                updateStats();
+            }
+        }
+
+        // 删除事项
+        function deleteEvent(dateKey, eventId) {
+            if (!confirm('确定要删除这个事项吗？')) return;
+            
+            scheduleData[dateKey] = scheduleData[dateKey].filter(e => e.id !== eventId);
+            if (scheduleData[dateKey].length === 0) {
+                delete scheduleData[dateKey];
+            }
+            saveData();
+            renderCalendar();
+            renderTimeline();
+            renderHistory();
+            updateStats();
+        }
+
+        // 渲染日历
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            document.getElementById('monthYear').textContent = 
+                `${year}年${month + 1}月`;
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startPadding = firstDay.getDay();
+            const daysInMonth = lastDay.getDate();
+            
+            const grid = document.getElementById('daysGrid');
+            grid.innerHTML = '';
+            
+            // 上月填充
+            const prevMonth = new Date(year, month, 0);
+            for (let i = startPadding - 1; i >= 0; i--) {
+                const day = prevMonth.getDate() - i;
+                const cell = createDayCell(day, true);
+                grid.appendChild(cell);
+            }
+            
+            // 当月
+            const today = new Date();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const isToday = date.toDateString() === today.toDateString();
+                const isSelected = date.toDateString() === selectedDate.toDateString();
+                const hasEvents = getDayEvents(date).length > 0;
+                const hasCustomDefaults = !!customDefaults[getDateKey(date)];
+
+                const cell = createDayCell(day, false, isToday, isSelected, hasEvents, hasCustomDefaults, date);
+                grid.appendChild(cell);
+            }
+            
+            // 下月填充
+            const remaining = (7 - ((startPadding + daysInMonth) % 7)) % 7;
+            for (let day = 1; day <= remaining; day++) {
+                const cell = createDayCell(day, true);
+                grid.appendChild(cell);
+            }
+        }
+
+        // 创建日期单元格
+        function createDayCell(day, otherMonth, isToday = false, isSelected = false, hasEvents = false, hasCustomDefaults = false, date = null) {
+            const cell = document.createElement('div');
+            cell.className = 'day-cell';
+            if (otherMonth) cell.classList.add('other-month');
+            if (isToday) cell.classList.add('today');
+            if (isSelected) cell.classList.add('selected');
+            if (hasEvents) cell.classList.add('has-events');
+            if (hasCustomDefaults) cell.classList.add('has-custom-defaults');
+
+            cell.innerHTML = `<span class="day-number">${day}</span>`;
+
+            if (date) {
+                cell.onclick = () => selectDate(date);
+            }
+            
+            return cell;
+        }
+
+        // 选择日期
+        function selectDate(date) {
+            selectedDate = new Date(date);
+            renderCalendar();
+            renderTimeline();
+            updateSelectedDateDisplay();
+            updateDefaultTimesDisplay();
+        }
+
+        // 更新选中日期显示
+        function updateSelectedDateDisplay() {
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('selectedDate').textContent = 
+                selectedDate.toLocaleDateString('zh-CN', options);
+        }
+
+        // 切换月份
+        function changeMonth(delta) {
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        // 回到今天
+        function goToToday() {
+            currentDate = new Date();
+            selectedDate = new Date();
+            renderCalendar();
+            renderTimeline();
+            updateSelectedDateDisplay();
+            updateDefaultTimesDisplay();
+        }
+
+        // 渲染时间轴
+        function renderTimeline() {
+            const timeline = document.getElementById('timeline');
+            timeline.innerHTML = '';
+
+            const dateKey = getDateKey(selectedDate);
+            const events = getDayEvents(selectedDate);
+
+            // 获取该日期的默认时间设置（只显示启用的）
+            const defaultBlocks = getDefaultBlocksForDate(selectedDate).filter(b => b.enabled);
+
+            // 合并默认时间段和事件
+            const timeSlots = [];
+
+            // 添加默认时间段
+            defaultBlocks.forEach(block => {
+                const isSystemBlock = ['sleep', 'breakfast', 'lunch', 'dinner'].includes(block.id);
+                let icon = '';
+                if (isSystemBlock) {
+                    icon = block.name.includes('睡觉') ? '🌙' :
+                           block.name.includes('早餐') ? '🍳' :
+                           block.name.includes('午餐') ? '🍱' : '';
+                }
+                timeSlots.push({
+                    type: 'default',
+                    start: block.start,
+                    end: block.end,
+                    name: block.name,
+                    subtype: block.type,
+                    icon: icon,
+                    id: block.id
+                });
+            });
+
+            // 添加事件
+            events.forEach(event => {
+                timeSlots.push({
+                    type: 'event',
+                    start: event.startHour,
+                    end: event.endHour,
+                    data: event,
+                    dateKey: dateKey
+                });
+            });
+
+            // 按开始时间排序
+            timeSlots.sort((a, b) => a.start - b.start);
+            
+            // 生成24小时时间线
+            let lastEnd = 0;
+            
+            timeSlots.forEach(slot => {
+                // 添加按30分钟划分的空闲时间段
+                if (slot.start > lastEnd) {
+                    let currentTime = lastEnd;
+                    while (currentTime < slot.start) {
+                        const slot30 = document.createElement('div');
+                        slot30.className = 'time-slot droppable interval-slot';
+                        slot30.dataset.time = currentTime;
+                        // 只在整点显示时间标签
+                        const isHourStart = currentTime % 1 === 0;
+                        slot30.innerHTML = `
+                            <div class="time-label ${isHourStart ? 'hour-label' : 'half-label'}">${formatTime(currentTime)}</div>
+                            <div class="slot-content">
+                                <div class="empty-slot"></div>
+                            </div>
+                        `;
+                        timeline.appendChild(slot30);
+                        currentTime += 0.5; // 30分钟 = 0.5小时
+                    }
+                }
+
+                // 添加时间段
+                const timeSlot = document.createElement('div');
+                timeSlot.className = 'time-slot droppable';
+                timeSlot.dataset.time = slot.start;
+                
+                if (slot.type === 'default') {
+                    timeSlot.innerHTML = `
+                        <div class="time-label">${formatTime(slot.start)}</div>
+                        <div class="slot-content">
+                            <div class="default-block ${slot.subtype} draggable-block"
+                                 draggable="true"
+                                 data-block-id="${slot.id || ''}"
+                                 data-is-default="true"
+                                 ondragstart="handleDefaultBlockDragStart(event)"
+                                 ondragend="handleDefaultBlockDragEnd(event)">
+                                <div class="default-block-content">
+                                    <div class="default-block-title-row">
+                                        <span class="default-block-name">${slot.name}</span>
+                                        <button class="icon-btn edit-icon-btn" onclick="editDefaultBlock('${slot.id}')" title="编辑">✎</button>
+                                    </div>
+                                    <div class="default-block-memo-row">
+                                        <input type="text" 
+                                               class="memo-input default-memo-input" 
+                                               placeholder="备注 ✎" 
+                                               value="${slot.memo || ''}"
+                                               onchange="updateDefaultBlockMemo('${slot.id}', this.value)"
+                                               onclick="event.stopPropagation()">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const event = slot.data;
+                    timeSlot.innerHTML = `
+                        <div class="time-label">${formatTime(slot.start)}</div>
+                        <div class="slot-content">
+                            <div class="event-item ${event.completed ? 'completed' : ''}"
+                                 draggable="true"
+                                 data-date-key="${slot.dateKey}"
+                                 data-event-id="${event.id}"
+                                 ondragstart="handleDragStart(event)"
+                                 ondragend="handleDragEnd(event)">
+                                <div class="checkbox" onclick="toggleComplete('${slot.dateKey}', ${event.id})"></div>
+                                <div class="event-info">
+                                    <div class="event-title-row">
+                                        <span class="event-title">${event.title}</span>
+                                        <span class="event-time-inline">${formatTime(event.startHour)}-${formatTime(event.endHour)}</span>
+                                        <button class="icon-btn edit-icon-btn" onclick="editEvent('${slot.dateKey}', ${event.id})" title="编辑">✎</button>
+                                    </div>
+                                    <div class="event-memo-row">
+                                        <input type="text"
+                                               class="memo-input"
+                                               placeholder="备注 ✎"
+                                               value="${event.memo || ''}"
+                                               onchange="updateEventMemo('${slot.dateKey}', ${event.id}, this.value)"
+                                               onclick="event.stopPropagation()">
+                                    </div>
+                                </div>
+                                <button class="delete-btn" onclick="deleteEvent('${slot.dateKey}', ${event.id})" title="删除">×</button>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                timeline.appendChild(timeSlot);
+                lastEnd = slot.end;
+            });
+            
+            // 最后一个空闲时间到24:00（按30分钟间隔划分）
+            if (lastEnd < 24) {
+                let currentTime = lastEnd;
+                while (currentTime < 24) {
+                    const slot30 = document.createElement('div');
+                    slot30.className = 'time-slot droppable interval-slot';
+                    slot30.dataset.time = currentTime;
+                    // 只在整点显示时间标签
+                    const isHourStart = currentTime % 1 === 0;
+                    slot30.innerHTML = `
+                        <div class="time-label ${isHourStart ? 'hour-label' : 'half-label'}">${formatTime(currentTime)}</div>
+                        <div class="slot-content">
+                            <div class="empty-slot"></div>
+                        </div>
+                    `;
+                    timeline.appendChild(slot30);
+                    currentTime += 0.5; // 30分钟 = 0.5小时
+                }
+            }
+
+            // 添加拖拽提示
+            const dragHint = document.createElement('div');
+            dragHint.className = 'drag-hint';
+            dragHint.innerHTML = '💡 <strong>拖拽</strong>事项或默认时间块可调整时间（30分钟间隔） | 点击<strong>✎</strong>编辑详情 | 下方输入框可直接添加备注';
+            timeline.appendChild(dragHint);
+
+            // 为所有可放置区域添加事件监听
+            document.querySelectorAll('.time-slot.droppable').forEach(slot => {
+                slot.addEventListener('dragover', handleTimeSlotDragOver);
+                slot.addEventListener('dragleave', handleTimeSlotDragLeave);
+                slot.addEventListener('drop', handleTimeSlotDrop);
+            });
+        }
+
+        // 时间段拖拽经过
+        function handleTimeSlotDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        // 时间段拖拽离开
+        function handleTimeSlotDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        // 时间段放置
+        function handleTimeSlotDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+
+            let targetTime = parseFloat(e.currentTarget.dataset.time);
+            if (isNaN(targetTime)) return;
+
+            // 处理默认时间块的拖拽
+            if (draggedDefaultBlock) {
+                handleDefaultBlockDrop(targetTime);
+                return;
+            }
+
+            // 处理事件的拖拽
+            if (!draggedEvent) return;
+
+            // 计算新的结束时间（保持原有时长）
+            const duration = draggedEvent.endHour - draggedEvent.startHour;
+            const newEndHour = targetTime + duration;
+
+            // 检查是否超出24小时
+            if (newEndHour > 24) {
+                showNotification('调整后的时间超出当天范围');
+                return;
+            }
+
+            // 检查是否与默认时间冲突
+            const defaultBlocks = getDefaultBlocksForDate(selectedDate).filter(b => b.enabled && b.id !== draggedBlockId);
+            for (const block of defaultBlocks) {
+                if (targetTime < block.end && newEndHour > block.start) {
+                    const confirmed = confirm(`该时间段与"${block.name}"冲突，是否仍要调整？`);
+                    if (!confirmed) return;
+                    break;
+                }
+            }
+
+            // 检查是否与其他事件冲突（排除自己）
+            const events = getDayEvents(selectedDate);
+            for (const event of events) {
+                if (event.id === draggedEvent.id) continue;
+                if (targetTime < event.endHour && newEndHour > event.startHour) {
+                    alert(`该时间段与"${event.title}"冲突，请选择其他时间`);
+                    return;
+                }
+            }
+
+            // 更新事件时间
+            draggedEvent.startHour = targetTime;
+            draggedEvent.endHour = newEndHour;
+
+            // 保存并重新渲染
+            saveData();
+            renderTimeline();
+            renderHistory();
+
+            showNotification(`已调整"${draggedEvent.title}"时间至 ${formatTime(targetTime)}-${formatTime(newEndHour)}`);
+        }
+
+        // 处理默认时间块放置
+        function handleDefaultBlockDrop(targetTime) {
+            if (!draggedDefaultBlock) return;
+
+            const duration = draggedDefaultBlock.end - draggedDefaultBlock.start;
+            const newEndHour = targetTime + duration;
+
+            // 检查是否超出24小时
+            if (newEndHour > 24) {
+                showNotification('调整后的时间超出当天范围');
+                return;
+            }
+
+            // 检查是否与其他默认时间块冲突（排除自己）
+            const defaultBlocks = getDefaultBlocksForDate(selectedDate).filter(b => b.enabled && b.id !== draggedBlockId);
+            for (const block of defaultBlocks) {
+                if (targetTime < block.end && newEndHour > block.start) {
+                    const confirmed = confirm(`该时间段与"${block.name}"冲突，是否仍要调整？`);
+                    if (!confirmed) return;
+                    break;
+                }
+            }
+
+            // 检查是否与事件冲突
+            const events = getDayEvents(selectedDate);
+            for (const event of events) {
+                if (targetTime < event.endHour && newEndHour > event.startHour) {
+                    const confirmed = confirm(`该时间段与事项"${event.title}"冲突，是否仍要调整？`);
+                    if (!confirmed) return;
+                    break;
+                }
+            }
+
+            // 获取或创建该日期的自定义默认时间
+            const key = getDateKey(selectedDate);
+            if (!customDefaults[key]) {
+                customDefaults[key] = JSON.parse(JSON.stringify(SYSTEM_DEFAULT_BLOCKS));
+            }
+
+            // 更新默认时间块
+            const blockIndex = customDefaults[key].findIndex(b => b.id === draggedBlockId);
+            if (blockIndex !== -1) {
+                customDefaults[key][blockIndex].start = targetTime;
+                customDefaults[key][blockIndex].end = newEndHour;
+            }
+
+            // 保存并重新渲染
+            saveData();
+            renderTimeline();
+            updateDefaultTimesDisplay();
+
+            showNotification(`已调整"${draggedDefaultBlock.name}"时间至 ${formatTime(targetTime)}-${formatTime(newEndHour)}`);
+        }
+
+        // 渲染历史记录
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+            
+            const sortedDates = Object.keys(scheduleData).sort().reverse();
+            
+            if (sortedDates.length === 0) {
+                historyList.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:20px;">还没有历史记录哦~</p>';
+                return;
+            }
+            
+            sortedDates.forEach(dateKey => {
+                const events = scheduleData[dateKey];
+                if (events.length === 0) return;
+                
+                const dateDiv = document.createElement('div');
+                dateDiv.className = 'history-date';
+                
+                const date = new Date(dateKey);
+                const today = new Date();
+                const isToday = date.toDateString() === today.toDateString();
+                
+                dateDiv.textContent = isToday ? '今天' : date.toLocaleDateString('zh-CN', { 
+                    month: 'long', 
+                    day: 'numeric',
+                    weekday: 'short'
+                });
+                historyList.appendChild(dateDiv);
+                
+                events.forEach(event => {
+                    const item = document.createElement('div');
+                    item.className = `history-item ${event.completed ? 'completed' : ''}`;
+                    const memoIndicator = event.memo ? '<span style="color:#6366f1;margin-left:5px;">✎</span>' : '';
+                    item.innerHTML = `
+                        <div class="history-time">${formatTime(event.startHour)}-${formatTime(event.endHour)}</div>
+                        <div class="history-title">${event.completed ? '✓ ' : ''}${event.title}${memoIndicator}</div>
+                        <button class="icon-btn" onclick="editEvent('${dateKey}', ${event.id})" title="编辑">✎</button>
+                    `;
+                    historyList.appendChild(item);
+                });
+            });
+        }
+
+        // 当前统计维度
+        let currentStatView = 'today';
+
+        // 切换统计维度
+        function switchStatTab(view) {
+            currentStatView = view;
+            document.querySelectorAll('.stat-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            updateStats();
+        }
+
+        // 获取本周的日期范围
+        function getWeekRange(date) {
+            const start = new Date(date);
+            const day = start.getDay();
+            const diff = start.getDate() - day + (day === 0 ? -6 : 1); // 周一开始
+            start.setDate(diff);
+            start.setHours(0, 0, 0, 0);
+            
+            const end = new Date(start);
+            end.setDate(end.getDate() + 6);
+            end.setHours(23, 59, 59, 999);
+            
+            return { start, end };
+        }
+
+        // 获取本月的日期范围
+        function getMonthRange(date) {
+            const start = new Date(date.getFullYear(), date.getMonth(), 1);
+            const end = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+            return { start, end };
+        }
+
+        // 获取本季度的日期范围
+        function getQuarterRange(date) {
+            const quarter = Math.floor(date.getMonth() / 3);
+            const start = new Date(date.getFullYear(), quarter * 3, 1);
+            const end = new Date(date.getFullYear(), quarter * 3 + 3, 0, 23, 59, 59, 999);
+            return { start, end };
+        }
+
+        // 获取日期范围内的所有事件
+        function getEventsInRange(start, end) {
+            const events = [];
+            const allKeys = Object.keys(scheduleData);
+            
+            for (const key of allKeys) {
+                const date = new Date(key);
+                if (date >= start && date <= end) {
+                    events.push(...scheduleData[key]);
+                }
+            }
+            
+            return events;
+        }
+
+        // 更新统计
+        function updateStats() {
+            let events = [];
+            
+            if (currentStatView === 'today') {
+                events = getDayEvents(selectedDate);
+            } else if (currentStatView === 'week') {
+                const { start, end } = getWeekRange(selectedDate);
+                events = getEventsInRange(start, end);
+            } else if (currentStatView === 'month') {
+                const { start, end } = getMonthRange(selectedDate);
+                events = getEventsInRange(start, end);
+            } else if (currentStatView === 'quarter') {
+                const { start, end } = getQuarterRange(selectedDate);
+                events = getEventsInRange(start, end);
+            }
+            
+            const total = events.length;
+            const completed = events.filter(e => e.completed).length;
+            const pending = total - completed;
+            
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('pendingCount').textContent = pending;
+        }
+
+        // 切换标签页
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('dailyView').style.display = tab === 'daily' ? 'block' : 'none';
+            document.getElementById('historyView').style.display = tab === 'history' ? 'block' : 'none';
+        }
+
+        // 拖拽相关变量
+        let draggedEvent = null;
+        let draggedDateKey = null;
+        let draggedElement = null;
+
+        // 拖拽开始
+        function handleDragStart(e) {
+            const eventItem = e.target.closest('.event-item');
+            if (!eventItem) return;
+
+            // 获取事件数据
+            const dateKey = eventItem.dataset.dateKey;
+            const eventId = parseInt(eventItem.dataset.eventId);
+
+            if (!dateKey || !eventId) return;
+
+            const events = scheduleData[dateKey];
+            const event = events.find(ev => ev.id === eventId);
+
+            if (!event) return;
+
+            draggedEvent = event;
+            draggedDateKey = dateKey;
+            draggedElement = eventItem;
+
+            eventItem.classList.add('dragging');
+            eventItem.draggable = true;
+
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', JSON.stringify({ dateKey, eventId }));
+        }
+
+        // 拖拽结束
+        function handleDragEnd(e) {
+            const eventItem = e.target.closest('.event-item');
+            if (eventItem) {
+                eventItem.classList.remove('dragging');
+            }
+
+            // 移除所有放置区域高亮
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('drag-over');
+            });
+
+            draggedEvent = null;
+            draggedDateKey = null;
+            draggedElement = null;
+        }
+
+        // 默认时间块拖拽相关变量
+        let draggedDefaultBlock = null;
+        let draggedBlockId = null;
+
+        // 默认时间块拖拽开始
+        function handleDefaultBlockDragStart(e) {
+            const blockElement = e.target.closest('.draggable-block');
+            if (!blockElement) return;
+
+            const blockId = blockElement.dataset.blockId;
+            if (!blockId) return;
+
+            // 获取当前日期的默认时间块
+            const defaultBlocks = getDefaultBlocksForDate(selectedDate);
+            const block = defaultBlocks.find(b => b.id === blockId);
+
+            if (!block || !block.draggable) {
+                e.preventDefault();
+                return;
+            }
+
+            draggedDefaultBlock = block;
+            draggedBlockId = blockId;
+
+            blockElement.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'defaultBlock', blockId }));
+        }
+
+        // 默认时间块拖拽结束
+        function handleDefaultBlockDragEnd(e) {
+            const blockElement = e.target.closest('.draggable-block');
+            if (blockElement) {
+                blockElement.classList.remove('dragging');
+            }
+
+            // 移除所有放置区域高亮
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('drag-over');
+            });
+
+            draggedDefaultBlock = null;
+            draggedBlockId = null;
+        }
+
+        // 编辑事件
+        function editEvent(dateKey, eventId) {
+            const events = scheduleData[dateKey];
+            const event = events.find(e => e.id === eventId);
+            if (!event) return;
+
+            // 创建编辑模态框
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay active';
+            modal.id = 'editEventModal';
+            modal.innerHTML = `
+                <div class="modal">
+                    <div class="modal-header">
+                        <h3>编辑事项</h3>
+                        <button class="modal-close" onclick="closeEditModal()">×</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>事项名称</label>
+                            <input type="text" id="editEventTitle" value="${event.title}">
+                        </div>
+                        <div class="form-row time-row">
+                            <div class="form-col">
+                                <label>开始时间</label>
+                                <input type="time" id="editEventStart" value="${formatTime(event.startHour)}">
+                            </div>
+                            <div class="form-col">
+                                <label>结束时间</label>
+                                <input type="time" id="editEventEnd" value="${formatTime(event.endHour)}">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>备忘录 <span style="font-size:0.8rem;color:#94a3b8;">（不限字数）</span></label>
+                            <textarea id="editEventMemo" rows="4" placeholder="添加备忘录...">${event.memo || ''}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+                        <button class="btn btn-primary" onclick="saveEventEdit('${dateKey}', ${event.id})">保存</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // 关闭编辑模态框
+        function closeEditModal() {
+            const modal = document.getElementById('editEventModal');
+            if (modal) modal.remove();
+        }
+
+        // 保存事件编辑
+        function saveEventEdit(dateKey, eventId) {
+            const events = scheduleData[dateKey];
+            const event = events.find(e => e.id === eventId);
+            if (!event) return;
+
+            const newTitle = document.getElementById('editEventTitle').value.trim();
+            const startTime = document.getElementById('editEventStart').value;
+            const endTime = document.getElementById('editEventEnd').value;
+            const memo = document.getElementById('editEventMemo').value.trim();
+
+            if (!newTitle) {
+                alert('请输入事项名称');
+                return;
+            }
+
+            const [startH, startM] = startTime.split(':').map(Number);
+            const [endH, endM] = endTime.split(':').map(Number);
+            const newStartHour = startH + startM / 60;
+            const newEndHour = endH + endM / 60;
+
+            if (newEndHour <= newStartHour) {
+                alert('结束时间必须晚于开始时间');
+                return;
+            }
+
+            // 检查冲突（排除自己）
+            const defaultBlocks = getDefaultBlocksForDate(selectedDate).filter(b => b.enabled);
+            for (const block of defaultBlocks) {
+                if (newStartHour < block.end && newEndHour > block.start) {
+                    const confirmed = confirm(`该时间段与"${block.name}"冲突，是否仍要保存？`);
+                    if (!confirmed) return;
+                    break;
+                }
+            }
+
+            for (const ev of events) {
+                if (ev.id === eventId) continue;
+                if (newStartHour < ev.endHour && newEndHour > ev.startHour) {
+                    alert(`该时间段与"${ev.title}"冲突`);
+                    return;
+                }
+            }
+
+            // 更新事件
+            event.title = newTitle;
+            event.startHour = newStartHour;
+            event.endHour = newEndHour;
+            event.duration = Math.round((newEndHour - newStartHour) * 60);
+            event.memo = memo;
+
+            // 重新排序
+            events.sort((a, b) => a.startHour - b.startHour);
+
+            saveData();
+            renderTimeline();
+            renderHistory();
+            closeEditModal();
+            showNotification('事项已更新');
+        }
+
+        // 快速更新备忘录
+        function updateEventMemo(dateKey, eventId, memo) {
+            const events = scheduleData[dateKey];
+            const event = events.find(e => e.id === eventId);
+            if (event) {
+                event.memo = memo;
+                saveData();
+                // 不重新渲染，保持输入框焦点
+            }
+        }
+
+        // 更新默认时间块备忘录
+        function updateDefaultBlockMemo(blockId, memo) {
+            const key = getDateKey(selectedDate);
+            let blocks = customDefaults[key];
+            
+            if (!blocks) {
+                // 如果还没有自定义，复制系统默认
+                customDefaults[key] = JSON.parse(JSON.stringify(SYSTEM_DEFAULT_BLOCKS));
+                blocks = customDefaults[key];
+            }
+            
+            const block = blocks.find(b => b.id === blockId);
+            if (block) {
+                block.memo = memo;
+                saveData();
+            }
+        }
+
+        // 编辑默认时间块
+        function editDefaultBlock(blockId) {
+            // 处理 blockId 为 'undefined' 字符串的情况
+            if (!blockId || blockId === 'undefined') {
+                alert('无法编辑：该日程块ID无效');
+                return;
+            }
+
+            const key = getDateKey(selectedDate);
+            let blocks = customDefaults[key];
+
+            if (!blocks) {
+                customDefaults[key] = JSON.parse(JSON.stringify(SYSTEM_DEFAULT_BLOCKS));
+                blocks = customDefaults[key];
+            }
+
+            const block = blocks.find(b => b.id === blockId);
+            if (!block) {
+                alert('未找到该日程块');
+                return;
+            }
+
+            // 创建编辑模态框
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay active';
+            modal.id = 'editDefaultBlockModal';
+            modal.innerHTML = `
+                <div class="modal">
+                    <div class="modal-header">
+                        <h3>编辑固定日程</h3>
+                        <button class="modal-close" onclick="closeEditDefaultBlockModal()">×</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>日程名称</label>
+                            <input type="text" id="editBlockName" value="${block.name}">
+                        </div>
+                        <div class="form-row time-row">
+                            <div class="form-col">
+                                <label>开始时间</label>
+                                <input type="time" id="editBlockStart" value="${formatTime(block.start)}">
+                            </div>
+                            <div class="form-col">
+                                <label>结束时间</label>
+                                <input type="time" id="editBlockEnd" value="${formatTime(block.end)}">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>备忘录 <span style="font-size:0.8rem;color:#94a3b8;">（不限字数）</span></label>
+                            <textarea id="editBlockMemo" rows="3" placeholder="添加备忘录...">${block.memo || ''}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeEditDefaultBlockModal()">取消</button>
+                        <button class="btn btn-primary" onclick="saveDefaultBlockEdit('${blockId}')">保存</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // 关闭默认时间块编辑模态框
+        function closeEditDefaultBlockModal() {
+            const modal = document.getElementById('editDefaultBlockModal');
+            if (modal) modal.remove();
+        }
+
+        // 保存默认时间块编辑
+        function saveDefaultBlockEdit(blockId) {
+            const key = getDateKey(selectedDate);
+            const blocks = customDefaults[key];
+            if (!blocks) return;
+            
+            const block = blocks.find(b => b.id === blockId);
+            if (!block) return;
+
+            const newName = document.getElementById('editBlockName').value.trim();
+            const startTime = document.getElementById('editBlockStart').value;
+            const endTime = document.getElementById('editBlockEnd').value;
+            const memo = document.getElementById('editBlockMemo').value.trim();
+
+            if (!newName) {
+                alert('请输入日程名称');
+                return;
+            }
+
+            const [startH, startM] = startTime.split(':').map(Number);
+            const [endH, endM] = endTime.split(':').map(Number);
+            const newStart = startH + startM / 60;
+            const newEnd = endH + endM / 60;
+
+            if (newEnd <= newStart) {
+                alert('结束时间必须晚于开始时间');
+                return;
+            }
+
+            // 检查与其他默认时间块冲突（排除自己）
+            for (const b of blocks) {
+                if (b.id === blockId) continue;
+                if (b.enabled && newStart < b.end && newEnd > b.start) {
+                    alert(`该时间段与"${b.name}"冲突`);
+                    return;
+                }
+            }
+
+            // 检查与事件冲突
+            const events = getDayEvents(selectedDate);
+            for (const event of events) {
+                if (newStart < event.endHour && newEnd > event.startHour) {
+                    const confirmed = confirm(`该时间段与事项"${event.title}"冲突，是否仍要保存？`);
+                    if (!confirmed) return;
+                    break;
+                }
+            }
+
+            // 更新默认时间块
+            block.name = newName;
+            block.start = newStart;
+            block.end = newEnd;
+            block.memo = memo;
+
+            saveData();
+            renderTimeline();
+            updateDefaultTimesDisplay();
+            closeEditDefaultBlockModal();
+            showNotification('固定日程已更新');
+        }
+
+        // 显示通知
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+                color: white;
+                padding: 15px 25px;
+                border-radius: 12px;
+                box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+                font-weight: 500;
+                z-index: 1000;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'fadeOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // 添加动画样式
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes fadeOut {
+                from { opacity: 1; }
+                to { opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 初始化
+        updateSelectedDateDisplay();
+        init();
+    </script>
+</body>
+</html>
